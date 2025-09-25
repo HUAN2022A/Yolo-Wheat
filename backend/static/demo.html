@@ -1,0 +1,72 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>检测演示</title>
+    <style>
+      body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, 'Noto Sans SC', 'Microsoft Yahei', sans-serif; margin: 20px; }
+      .row { display: flex; gap: 16px; flex-wrap: wrap; }
+      .col { flex: 1 1 360px; min-width: 320px; }
+      img { max-width: 100%; border: 1px solid #ccc; border-radius: 8px; }
+      input[type=file] { display:block; margin: 8px 0; }
+      button { padding: 8px 12px; }
+      pre { background: #111; color: #eee; padding: 10px; border-radius: 8px; overflow:auto; }
+    </style>
+  </head>
+  <body>
+    <h2>前端演示页面（直接对接 /api/detect）</h2>
+    <div class="row">
+      <div class="col">
+        <div>
+          <label>模型: <input id="model" value="ShapeNwdNet" /></label>
+        </div>
+        <div>
+          <label>conf: <input id="conf" type="number" step="0.01" value="0.25" /></label>
+          <label>iou: <input id="iou" type="number" step="0.01" value="0.45" /></label>
+          <label>imgsz: <input id="imgsz" type="number" step="1" value="640" /></label>
+        </div>
+        <input id="file" type="file" accept="image/*" />
+        <button onclick="detect()">开始检测</button>
+      </div>
+      <div class="col">
+        <h4>返回信息</h4>
+        <div id="meta"></div>
+        <img id="out" />
+        <h4>原始响应</h4>
+        <pre id="raw"></pre>
+      </div>
+    </div>
+
+    <script>
+      async function detect(){
+        const f = document.getElementById('file').files[0];
+        if(!f){ alert('请选择图片'); return; }
+        const model = document.getElementById('model').value;
+        const conf = document.getElementById('conf').value;
+        const iou = document.getElementById('iou').value;
+        const imgsz = document.getElementById('imgsz').value;
+
+        const fd = new FormData();
+        fd.append('images', f);
+
+        const url = `/api/detect?model=${encodeURIComponent(model)}&visualize=true&confidence=${encodeURIComponent(conf)}&iou=${encodeURIComponent(iou)}&imgsz=${encodeURIComponent(imgsz)}`;
+        const res = await fetch(url, { method: 'POST', body: fd });
+        const data = await res.json();
+        document.getElementById('raw').textContent = JSON.stringify(data, null, 2);
+        const first = (data.results||[])[0];
+        if(first){
+          document.getElementById('out').src = first.processedImage;
+          document.getElementById('meta').innerHTML = `
+            <div>保存目录: ${data.save_dir||'-'}</div>
+            <div>模型: ${first.model||'-'}</div>
+            <div>参数: conf=${first.params?.conf??'-'}, iou=${first.params?.iou??'-'}, imgsz=${first.params?.imgsz??'-'}, visualize=${first.params?.visualize??'-'}</div>
+            <div>总颗粒: ${first.totalGrains} | 平均面积: ${first.avgSize} | 质量分布: 高${first.qualityDistribution?.high||0}/中${first.qualityDistribution?.medium||0}/低${first.qualityDistribution?.low||0}</div>
+          `;
+        }
+      }
+    </script>
+  </body>
+  </html>
+
+
