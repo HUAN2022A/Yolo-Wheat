@@ -9,6 +9,7 @@
         <nav class="nav-links">
           <router-link to="/" class="nav-link">首页</router-link>
           <router-link to="/detection" class="nav-link">籽粒检测</router-link>
+          <router-link to="/annotation" class="nav-link">实例标注</router-link>
           <router-link to="/history" class="nav-link">检测历史</router-link>
           <router-link to="/auth" class="nav-link" style="margin-left:auto;">登录/注册</router-link>
         </nav>

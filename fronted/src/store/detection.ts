@@ -151,7 +151,7 @@ export const useDetectionStore = defineStore('detection', {
     },
 
     // 模拟检测过程
-    async simulateDetection(image: ImageInfo, confidenceThreshold: number = 0.25, iouThreshold: number = 0.45): Promise<DetectionResult> {
+    async simulateDetection(image: ImageInfo, confidenceThreshold: number = 0.25, _iouThreshold: number = 0.45): Promise<DetectionResult> {
       // 模拟网络延迟
       await new Promise(resolve => setTimeout(resolve, 2000 + Math.random() * 3000));
       

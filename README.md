@@ -72,7 +72,10 @@ python backend/app.py
 可选环境变量：
 ```powershell
 $env:FLASK_ENV="production"  # development/testing/production
+$env:SAM_MODEL_PATH="mobile_sam.pt" # SAM权重路径或Ultralytics模型名称
 ```
+
+> 实例标注页首次运行 SAM 时可能下载 `mobile_sam.pt`。离线环境请提前下载权重，并通过 `SAM_MODEL_PATH` 指向本地文件。
 
 > GPU 环境提示：若希望使用 GPU，请先安装匹配的 CUDA/驱动，然后按 PyTorch 官方指引安装对应该 CUDA 版本的 `torch` 与 `torchvision`，再安装 `ultralytics`。若无 GPU，按上述步骤安装即可使用 CPU 推理。
 
@@ -147,6 +150,7 @@ CC-Wheat/
 - `GET /api/get_history` 获取最近 100 条历史记录
 - `POST /api/clear_history` 清空历史
 - `GET /api/model_info` 模型信息（类别名、类数、权重路径）
+- `POST /api/annotations/segment` 使用 YOLO 检测框提示 SAM，返回实例多边形和预览图
 
 返回结构通用：
 ```json
@@ -165,6 +169,7 @@ CC-Wheat/
   - `getDetectionHistory()` / `clearDetectionHistory()`
   - `getModelInfo()`
   - 通过 `VITE_API_BASE_URL` 控制后端地址（默认 `/api`）
+- `/annotation` 提供半自动实例标注，可逐个启用、停用和修改类别，并导出 JSON 或 YOLO segmentation 文本。
 
 ---
 

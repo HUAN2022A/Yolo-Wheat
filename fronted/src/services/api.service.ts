@@ -191,5 +191,46 @@ export async function getModelInfo(): Promise<any> {
   return apiClient.get('/model-info');
 }
 
+export interface AnnotationInstance {
+  id: number;
+  classId: number;
+  className: string;
+  confidence: number;
+  bbox: number[];
+  polygon: number[][];
+  normalizedPolygon: number[][];
+  enabled?: boolean;
+}
+
+export interface AnnotationResult {
+  filename: string;
+  width: number;
+  height: number;
+  detector: string;
+  samModel: string;
+  previewImage: string | null;
+  instances: AnnotationInstance[];
+}
+
+export async function segmentForAnnotation(
+  image: File,
+  model: string,
+  confidence: number,
+  iou: number
+): Promise<AnnotationResult> {
+  const formData = new FormData();
+  formData.append('image', image);
+  const response = await apiClient.post<any, { status: string; data: AnnotationResult }>(
+    '/annotations/segment',
+    formData,
+    {
+      params: { model, confidence, iou },
+      headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: 300000
+    }
+  );
+  return response.data;
+}
+
 // 导出axios实例供其他地方使用
 export { apiClient };

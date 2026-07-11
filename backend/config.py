@@ -26,6 +26,9 @@ def get_model_path(model_name: str) -> str:
 # 默认模型路径
 MODEL_PATH = get_model_path('YoloNet')
 
+# SAM模型可使用本地权重路径，或使用Ultralytics支持的模型名称。
+SAM_MODEL_PATH = os.environ.get('SAM_MODEL_PATH', 'mobile_sam.pt')
+
 # 检测参数配置
 DETECTION_CONFIG = {
     'imgsz': 640,

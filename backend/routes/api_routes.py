@@ -12,6 +12,7 @@ from flask_cors import cross_origin
 from utils.file_utils import save_uploaded_file, list_files_in_folder
 from models.model import ApiResponse, DetectionRequest
 from services.detection_service import get_detection_service
+from services.annotation_service import get_annotation_service
 
 # 创建蓝图
 api_bp = Blueprint('api', __name__)
@@ -291,6 +292,41 @@ def generate_analysis(totalGrains, fullRatio):
         analysis += '饱满率较低，小麦品质有待提高。'
     
     return analysis
+
+
+@api_bp.route('/annotations/segment', methods=['POST'])
+def segment_for_annotation():
+    """使用YOLO检测框提示SAM生成籽粒实例标注。"""
+    try:
+        if 'image' not in request.files or request.files['image'].filename == '':
+            return jsonify(ApiResponse('error', message='请选择一张待标注图片').to_dict()), 400
+
+        from config import UPLOAD_FOLDER, get_model_path
+
+        image_path = save_uploaded_file(request.files['image'], UPLOAD_FOLDER)
+        model_name = request.args.get('model', 'YoloNet')
+        confidence = request.args.get('confidence', 0.25, type=float)
+        iou = request.args.get('iou', 0.45, type=float)
+        detection_service = get_detection_service(get_model_path(model_name))
+        detections, _ = detection_service.detect(
+            image_path=image_path,
+            conf=confidence,
+            iou=iou,
+            visualize=False,
+            save=False
+        )
+        annotation_service = get_annotation_service()
+        annotation = annotation_service.segment(image_path, detections)
+        annotation.update({
+            'filename': os.path.basename(image_path),
+            'detector': model_name,
+            'samModel': annotation_service.model_path
+        })
+        return jsonify(ApiResponse('success', data=annotation).to_dict())
+    except ValueError as error:
+        return jsonify(ApiResponse('error', message=str(error)).to_dict()), 400
+    except Exception as error:
+        return jsonify(ApiResponse('error', message=f'SAM分割失败: {str(error)}').to_dict()), 500
 
 
 @api_bp.route('/detect_example/<image_name>', methods=['GET'])
