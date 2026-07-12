@@ -45,9 +45,41 @@ class AnnotationServiceTestCase(unittest.TestCase):
 
             self.assertEqual(result['width'], 200)
             self.assertEqual(result['height'], 100)
+            self.assertIn('taskId', result)
             self.assertEqual(result['instances'][0]['className'], 'grain')
             self.assertEqual(result['instances'][0]['normalizedPolygon'][0], [0.05, 0.1])
             self.assertTrue(result['previewImage'].endswith('/preview.jpg'))
+
+    def test_saved_annotation_can_be_listed_and_exported(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            service = AnnotationService('fake.pt')
+            annotation = {
+                'taskId': 'task-1',
+                'createdAt': '2026-07-12T12:00:00',
+                'filename': 'grain.jpg',
+                'detector': 'YoloNet',
+                'samModel': 'fake.pt',
+                'previewImage': '/api/results/annotations/task-1/preview.jpg',
+                'instances': [{
+                    'id': 1,
+                    'classId': 0,
+                    'className': 'grain',
+                    'confidence': 0.9,
+                    'bbox': [10, 10, 30, 30],
+                    'polygon': [[10, 10], [30, 10], [30, 30]],
+                    'normalizedPolygon': [[0.05, 0.1], [0.15, 0.1], [0.15, 0.3]]
+                }]
+            }
+
+            with patch('services.annotation_service.RESULT_FOLDER', temp_dir):
+                service.save_annotation(annotation)
+                items = service.list_annotations()
+                saved = service.get_annotation('task-1')
+                yolo = service.build_yolo_export(saved)
+
+            self.assertEqual(items[0]['taskId'], 'task-1')
+            self.assertEqual(items[0]['instanceCount'], 1)
+            self.assertEqual(yolo, '0 0.050000 0.100000 0.150000 0.100000 0.150000 0.300000')
 
 
 if __name__ == '__main__':

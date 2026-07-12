@@ -203,6 +203,8 @@ export interface AnnotationInstance {
 }
 
 export interface AnnotationResult {
+  taskId: string;
+  createdAt: string;
   filename: string;
   width: number;
   height: number;
@@ -210,6 +212,16 @@ export interface AnnotationResult {
   samModel: string;
   previewImage: string | null;
   instances: AnnotationInstance[];
+}
+
+export interface AnnotationHistoryItem {
+  taskId: string;
+  filename: string;
+  createdAt: string;
+  detector: string;
+  samModel: string;
+  previewImage: string | null;
+  instanceCount: number;
 }
 
 export async function segmentForAnnotation(
@@ -233,4 +245,23 @@ export async function segmentForAnnotation(
 }
 
 // 导出axios实例供其他地方使用
+export async function getAnnotationHistory(): Promise<AnnotationHistoryItem[]> {
+  const response = await apiClient.get<any, { status: string; data: { items: AnnotationHistoryItem[] } }>(
+    '/annotations'
+  );
+  return response.data.items;
+}
+
+export async function getAnnotationTask(taskId: string): Promise<AnnotationResult> {
+  const response = await apiClient.get<any, { status: string; data: AnnotationResult }>(
+    `/annotations/${taskId}`
+  );
+  return response.data;
+}
+
+export function getAnnotationDownloadUrl(taskId: string, format: 'json' | 'yolo'): string {
+  const base = import.meta.env.VITE_API_BASE_URL || '/api';
+  return `${base}/annotations/${taskId}/download?format=${format}`;
+}
+
 export { apiClient };

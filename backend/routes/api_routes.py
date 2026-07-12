@@ -1,4 +1,4 @@
-from flask import Blueprint, request, jsonify, send_file, send_from_directory
+from flask import Blueprint, request, jsonify, send_file, send_from_directory, Response
 from werkzeug.utils import secure_filename
 import os
 import time
@@ -322,11 +322,70 @@ def segment_for_annotation():
             'detector': model_name,
             'samModel': annotation_service.model_path
         })
+        annotation_service.save_annotation(annotation)
         return jsonify(ApiResponse('success', data=annotation).to_dict())
     except ValueError as error:
         return jsonify(ApiResponse('error', message=str(error)).to_dict()), 400
     except Exception as error:
         return jsonify(ApiResponse('error', message=f'SAM分割失败: {str(error)}').to_dict()), 500
+
+
+@api_bp.route('/annotations', methods=['GET'])
+def list_annotations():
+    """Return saved SAM-assisted annotation tasks."""
+    try:
+        annotation_service = get_annotation_service()
+        return jsonify(ApiResponse('success', data={
+            'items': annotation_service.list_annotations()
+        }).to_dict())
+    except Exception as error:
+        return jsonify(ApiResponse('error', message=f'获取标注历史失败: {str(error)}').to_dict()), 500
+
+
+@api_bp.route('/annotations/<task_id>', methods=['GET'])
+def get_annotation(task_id):
+    """Return a saved SAM-assisted annotation task."""
+    try:
+        annotation_service = get_annotation_service()
+        annotation = annotation_service.get_annotation(task_id)
+        return jsonify(ApiResponse('success', data=annotation).to_dict())
+    except FileNotFoundError:
+        return jsonify(ApiResponse('error', message='标注任务不存在').to_dict()), 404
+    except ValueError as error:
+        return jsonify(ApiResponse('error', message=str(error)).to_dict()), 400
+    except Exception as error:
+        return jsonify(ApiResponse('error', message=f'获取标注任务失败: {str(error)}').to_dict()), 500
+
+
+@api_bp.route('/annotations/<task_id>/download', methods=['GET'])
+def download_annotation(task_id):
+    """Download a saved annotation task as JSON or YOLO segmentation text."""
+    try:
+        annotation_service = get_annotation_service()
+        annotation = annotation_service.get_annotation(task_id)
+        export_format = request.args.get('format', 'json').lower()
+        filename = os.path.splitext(annotation.get('filename', task_id))[0]
+
+        if export_format == 'yolo':
+            content = annotation_service.build_yolo_export(annotation)
+            return Response(
+                content,
+                mimetype='text/plain',
+                headers={'Content-Disposition': f'attachment; filename={filename}.txt'}
+            )
+
+        content = json.dumps(annotation, indent=2, ensure_ascii=False)
+        return Response(
+            content,
+            mimetype='application/json',
+            headers={'Content-Disposition': f'attachment; filename={filename}.annotations.json'}
+        )
+    except FileNotFoundError:
+        return jsonify(ApiResponse('error', message='标注任务不存在').to_dict()), 404
+    except ValueError as error:
+        return jsonify(ApiResponse('error', message=str(error)).to_dict()), 400
+    except Exception as error:
+        return jsonify(ApiResponse('error', message=f'导出标注失败: {str(error)}').to_dict()), 500
 
 
 @api_bp.route('/detect_example/<image_name>', methods=['GET'])
