@@ -1,4 +1,4 @@
-# CC-Wheat
+# Yolo-Wheat
 
 一个基于 Flask + Ultralytics YOLO 的后端与 Vue 3 + Vite 的前端小麦籽粒检测示例项目。
 
@@ -38,7 +38,7 @@
 ### 前端（Node）
 - Node.js 18+（建议 18 或 20）
 - 包管理器：npm (内置于 Node)
-- 依赖（见 `fronted/package.json`）：
+- 依赖（见 `frontend/package.json`）：
   - 运行时：`vue`, `vue-router`, `pinia`, `axios`, `@vitejs/plugin-vue`
   - 开发构建：`vite`, `typescript`
 
@@ -49,7 +49,7 @@
 ### 1) 克隆与准备
 ```bash
 # Windows PowerShell
-cd CC-Wheat
+cd Yolo-Wheat
 ```
 
 ### 2) 后端启动（使用 conda 虚拟环境）
@@ -81,14 +81,14 @@ $env:SAM_MODEL_PATH="mobile_sam.pt" # SAM权重路径或Ultralytics模型名称
 
 ### 3) 前端启动
 ```bash
-cd fronted
+cd frontend
 npm install
 npm run dev
 ```
 - 默认本地开发地址由 Vite 输出（通常 `http://localhost:5173`）。
 - 前端通过 `VITE_API_BASE_URL` 指向后端 API，未设置时默认使用相对路径 `/api`。
 
-开发时推荐在 `fronted/.env.local` 设置：
+开发时推荐在 `frontend/.env.local` 设置：
 ```bash
 VITE_API_BASE_URL=http://localhost:5000/api
 ```
@@ -103,7 +103,7 @@ VITE_API_BASE_URL=http://localhost:5000/api
 ## 目录结构与说明（摘）
 
 ```text
-CC-Wheat/
+Yolo-Wheat/
   backend/
     app.py                 # Flask 应用入口，注册蓝图、初始化检测服务、CORS
     config.py              # 路径与检测参数配置、环境配置、目录创建
@@ -121,7 +121,7 @@ CC-Wheat/
     tests/
       test_api.py          # API 测试用例（示例）
 
-  fronted/
+  frontend/
     src/
       main.ts              # Vue 应用入口，注册 Router 与 Pinia
       router/index.ts      # 路由：Auth/Detection/History/Home 等
@@ -164,7 +164,7 @@ CC-Wheat/
 ---
 
 ## 前端交互要点
-- `fronted/src/services/api.service.ts` 使用 `axios` 封装：
+- `frontend/src/services/api.service.ts` 使用 `axios` 封装：
   - `detectImages(files, model, confidence, iou, advancedOptions)`
   - `getDetectionHistory()` / `clearDetectionHistory()`
   - `getModelInfo()`
